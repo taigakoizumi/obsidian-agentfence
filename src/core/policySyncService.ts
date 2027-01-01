@@ -12,8 +12,10 @@ import { normalizeVaultPath, resolveZone } from "./zoneResolver";
 export const ALL_SYNC_TARGET_PATHS = [
   "AGENTS.md",
   "CLAUDE.md",
+  "GEMINI.md",
   ".cursorignore",
   ".claudeignore",
+  ".geminiignore",
   ".claude/settings.json",
 ] as const;
 
@@ -96,6 +98,10 @@ export class PolicySyncService {
         enabled: settings.syncTargets.claudeMd,
         purpose: "Claude Code & Claudian vault instructions",
       },
+      "GEMINI.md": {
+        enabled: settings.syncTargets.geminiMd,
+        purpose: "Gemini CLI & agent vault instructions",
+      },
       ".cursorignore": {
         enabled: settings.syncTargets.cursorIgnore,
         purpose: "Cursor ignore rules for Sanctuary paths",
@@ -103,6 +109,10 @@ export class PolicySyncService {
       ".claudeignore": {
         enabled: settings.syncTargets.claudeIgnore,
         purpose: "Claude ignore rules for Sanctuary paths",
+      },
+      ".geminiignore": {
+        enabled: settings.syncTargets.geminiIgnore,
+        purpose: "Gemini ignore rules for Sanctuary paths",
       },
       ".claude/settings.json": {
         enabled: settings.syncTargets.claudeSettingsJson,

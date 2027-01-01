@@ -2,7 +2,17 @@
 
 Visual AI agent boundary manager, multi-tool policy file syncer, Bases schema publisher, and Sanctuary guard for Obsidian vaults.
 
-Connect AI coding agents (**Claude Code**, **Codex**, **Cursor**, **Claudian**, **Obsidian CLI**, and **MCP servers**) to your Obsidian vault without worrying about vault pollution, broken frontmatter schemas, or unintended edits to personal notes.
+![AgentFence Preview](./images/preview.png)
+
+Connect AI coding agents (**Claude Code**, **Codex**, **Gemini CLI**, **Cursor**, **Claudian**, **Obsidian CLI**, and **MCP servers**) to your Obsidian vault without worrying about vault pollution, broken frontmatter schemas, or unintended edits to personal notes.
+
+---
+
+## What's New in v0.2.0
+- **`GEMINI.md` & `.geminiignore` sync**: First-class boundary and ignore synchronization for Gemini agents alongside `AGENTS.md`, `CLAUDE.md`, `.cursorignore`, `.claudeignore`, and `.claude/settings.json`.
+- **Quick path tester**: Test any vault note or folder path directly in the AgentFence dashboard to see its resolved zone and matching rule.
+- **Portable MCP policy JSON**: Copy a structured `denied` / `readOnly` / `writable` policy manifest to your clipboard for MCP servers and CLI wrappers.
+- **Out-of-sync status indicator**: Live status bar notice whenever zone rules or `.base` schemas change before syncing.
 
 ---
 

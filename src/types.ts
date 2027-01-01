@@ -18,8 +18,10 @@ export interface FolderZoneRule {
 export interface SyncTargetsConfig {
   agentsMd: boolean;
   claudeMd: boolean;
+  geminiMd: boolean;
   cursorIgnore: boolean;
   claudeIgnore: boolean;
+  geminiIgnore: boolean;
   claudeSettingsJson: boolean;
 }
 

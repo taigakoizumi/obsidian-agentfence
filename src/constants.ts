@@ -77,8 +77,10 @@ export const DEFAULT_SETTINGS: AgentFenceSettings = {
   syncTargets: {
     agentsMd: true,
     claudeMd: true,
+    geminiMd: true,
     cursorIgnore: true,
     claudeIgnore: true,
+    geminiIgnore: true,
     claudeSettingsJson: true,
   },
   autoSyncOnRuleChange: false,

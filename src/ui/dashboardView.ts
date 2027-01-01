@@ -1,12 +1,18 @@
 import { ItemView, Notice, WorkspaceLeaf, setIcon } from "obsidian";
 import { VIEW_TYPE_DASHBOARD, ZONE_METADATA, ZONE_ORDER } from "../constants";
-import { removeFolderRule, sortFolderRules, upsertFolderRule } from "../core/zoneResolver";
+import {
+  removeFolderRule,
+  resolveZone,
+  sortFolderRules,
+  upsertFolderRule,
+} from "../core/zoneResolver";
 import type AgentFencePlugin from "../main";
 import type { BaseSchemaSummary, SyncStatusItem, ZoneType } from "../types";
 
 export class AgentFenceDashboardView extends ItemView {
   private statuses: SyncStatusItem[] = [];
   private bases: BaseSchemaSummary[] = [];
+  private testPathQuery = "";
   private isLoading = false;
 
   constructor(
@@ -54,10 +60,54 @@ export class AgentFenceDashboardView extends ItemView {
 
     this.renderHeader(container);
     this.renderZoneOverview(container);
+    this.renderQuickZoneTester(container);
     this.renderViolationsSection(container);
     this.renderSyncTargetsSection(container);
     this.renderFolderRulesSection(container);
     this.renderBasesSection(container);
+  }
+
+  private renderQuickZoneTester(container: HTMLElement): void {
+    const section = container.createDiv({ cls: "agentfence-section" });
+    section.createEl("h5", { text: "Quick path tester" });
+
+    const input = section.createEl("input", {
+      type: "text",
+      placeholder: "Test any vault path (e.g. Private/Diary.md)",
+      cls: "agentfence-search-input",
+    });
+    input.value = this.testPathQuery;
+
+    const resultEl = section.createDiv({ cls: "agentfence-tester-result" });
+
+    const renderResult = () => {
+      resultEl.empty();
+      const q = this.testPathQuery.trim();
+      if (!q) {
+        resultEl.createSpan({
+          text: "Enter a note or folder path to inspect effective agent permissions.",
+          cls: "agentfence-muted agentfence-small",
+        });
+        return;
+      }
+      const res = resolveZone(q, this.plugin.settings);
+      const meta = ZONE_METADATA[res.zone];
+      resultEl.createSpan({
+        text: meta.label,
+        cls: `agentfence-pill agentfence-zone-${res.zone}`,
+      });
+      resultEl.createSpan({
+        text: `${meta.agentAccessSummary} (${res.source}: ${res.matchedPattern})`,
+        cls: "agentfence-muted agentfence-small",
+      });
+    };
+
+    input.addEventListener("input", () => {
+      this.testPathQuery = input.value;
+      renderResult();
+    });
+
+    renderResult();
   }
 
   private renderHeader(container: HTMLElement): void {
@@ -72,6 +122,11 @@ export class AgentFenceDashboardView extends ItemView {
     const previewBtn = actions.createEl("button", { text: "Preview" });
     previewBtn.addEventListener("click", () => {
       void this.plugin.openSyncPreviewModal();
+    });
+
+    const mcpBtn = actions.createEl("button", { text: "Copy MCP JSON" });
+    mcpBtn.addEventListener("click", () => {
+      void this.plugin.copyMcpPolicyJson();
     });
 
     const syncBtn = actions.createEl("button", {

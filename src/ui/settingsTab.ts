@@ -283,6 +283,14 @@ export class AgentFenceSettingTab extends PluginSettingTab {
             },
           },
           {
+            name: "Sync GEMINI.md",
+            desc: "Vault boundary and schema instructions for Gemini agents and MCP tools.",
+            control: {
+              type: "toggle",
+              key: "syncTargets.geminiMd",
+            },
+          },
+          {
             name: "Sync .cursorignore",
             desc: "Exclude Sanctuary and protected system paths from Cursor indexing.",
             control: {
@@ -296,6 +304,14 @@ export class AgentFenceSettingTab extends PluginSettingTab {
             control: {
               type: "toggle",
               key: "syncTargets.claudeIgnore",
+            },
+          },
+          {
+            name: "Sync .geminiignore",
+            desc: "Exclude Sanctuary and protected system paths from Gemini scanning.",
+            control: {
+              type: "toggle",
+              key: "syncTargets.geminiIgnore",
             },
           },
           {
@@ -431,10 +447,14 @@ export class AgentFenceSettingTab extends PluginSettingTab {
         return s.syncTargets.agentsMd;
       case "syncTargets.claudeMd":
         return s.syncTargets.claudeMd;
+      case "syncTargets.geminiMd":
+        return s.syncTargets.geminiMd;
       case "syncTargets.cursorIgnore":
         return s.syncTargets.cursorIgnore;
       case "syncTargets.claudeIgnore":
         return s.syncTargets.claudeIgnore;
+      case "syncTargets.geminiIgnore":
+        return s.syncTargets.geminiIgnore;
       case "syncTargets.claudeSettingsJson":
         return s.syncTargets.claudeSettingsJson;
       case "includeBasesSchemas":
@@ -523,12 +543,20 @@ export class AgentFenceSettingTab extends PluginSettingTab {
         s.syncTargets.claudeMd = Boolean(value);
         await this.plugin.saveSettings();
         break;
+      case "syncTargets.geminiMd":
+        s.syncTargets.geminiMd = Boolean(value);
+        await this.plugin.saveSettings();
+        break;
       case "syncTargets.cursorIgnore":
         s.syncTargets.cursorIgnore = Boolean(value);
         await this.plugin.saveSettings();
         break;
       case "syncTargets.claudeIgnore":
         s.syncTargets.claudeIgnore = Boolean(value);
+        await this.plugin.saveSettings();
+        break;
+      case "syncTargets.geminiIgnore":
+        s.syncTargets.geminiIgnore = Boolean(value);
         await this.plugin.saveSettings();
         break;
       case "syncTargets.claudeSettingsJson":

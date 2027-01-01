@@ -15,6 +15,7 @@ import {
   ZONE_METADATA,
   ZONE_ORDER,
 } from "./constants";
+import { renderMcpPolicyJson } from "./core/policyRenderer";
 import { PolicySyncService } from "./core/policySyncService";
 import { SanctuaryGuardEngine } from "./core/sanctuaryGuard";
 import {
@@ -45,6 +46,7 @@ export default class AgentFencePlugin extends Plugin {
   public explorerDecorator!: ExplorerDecorator;
 
   private statusBarEl: HTMLElement | null = null;
+  private outOfSyncCount = 0;
 
   public async onload(): Promise<void> {
     await this.loadSettings();
@@ -83,6 +85,7 @@ export default class AgentFencePlugin extends Plugin {
       this.explorerDecorator.start();
       this.updateStatusBar();
       void this.primeGuardedSnapshots();
+      void this.refreshOutOfSyncIndicator();
     });
   }
 
@@ -118,8 +121,25 @@ export default class AgentFencePlugin extends Plugin {
   public async saveSettings(): Promise<void> {
     await this.saveData(this.settings);
     this.explorerDecorator?.refresh();
+    await this.refreshOutOfSyncIndicator();
     this.updateStatusBar();
     void this.refreshDashboardViews();
+  }
+
+  public async refreshOutOfSyncIndicator(): Promise<void> {
+    try {
+      const { statuses } = await this.syncService.getSyncStatuses(this.settings);
+      this.outOfSyncCount = statuses.filter((s) => s.enabled && !s.inSync).length;
+    } catch {
+      this.outOfSyncCount = 0;
+    }
+    this.updateStatusBar();
+  }
+
+  public async copyMcpPolicyJson(): Promise<void> {
+    const json = renderMcpPolicyJson(this.settings);
+    await navigator.clipboard.writeText(json);
+    new Notice("Copied AgentFence MCP policy JSON to clipboard.");
   }
 
   public async saveSettingsAndMaybeSync(): Promise<void> {
@@ -330,6 +350,11 @@ export default class AgentFencePlugin extends Plugin {
         text: ` · ${openViolations} alert${openViolations > 1 ? "s" : ""}`,
         cls: "agentfence-status-alert",
       });
+    } else if (this.outOfSyncCount > 0) {
+      this.statusBarEl.createSpan({
+        text: ` · ${this.outOfSyncCount} out of sync`,
+        cls: "agentfence-status-drift",
+      });
     }
   }
 
@@ -355,6 +380,14 @@ export default class AgentFencePlugin extends Plugin {
       name: "Preview AI policy sync",
       callback: () => {
         void this.openSyncPreviewModal();
+      },
+    });
+
+    this.addCommand({
+      id: "copy-mcp-policy-json",
+      name: "Copy MCP boundary policy JSON",
+      callback: () => {
+        void this.copyMcpPolicyJson();
       },
     });
 

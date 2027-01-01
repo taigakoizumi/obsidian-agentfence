@@ -119,7 +119,7 @@ function renderBasesSection(
 export function renderInstructionBlock(
   settings: AgentFenceSettings,
   bases: BaseSchemaSummary[],
-  targetVariant: "agents" | "claude"
+  targetVariant: "agents" | "claude" | "gemini"
 ): string {
   const buildBlock = (compactBases: boolean, maxBases: number): string => {
     const lines: string[] = [];
@@ -128,6 +128,8 @@ export function renderInstructionBlock(
     lines.push(
       targetVariant === "claude"
         ? "_Managed by AgentFence for Obsidian. Follow these boundaries strictly when using Claude Code or MCP tools._"
+        : targetVariant === "gemini"
+        ? "_Managed by AgentFence for Obsidian. Follow these boundaries strictly when using Gemini agents or MCP tools._"
         : "_Managed by AgentFence for Obsidian. Follow these boundaries strictly when reading or editing this vault._"
     );
     lines.push("");
@@ -371,6 +373,19 @@ export function renderAllPolicyFiles(input: PolicyRenderInput): {
     pushFile("CLAUDE.md", merged, "Claude Code & Claudian vault instructions");
   }
 
+  if (settings.syncTargets.geminiMd) {
+    const existing = existingFiles["GEMINI.md"] ?? null;
+    const block = renderInstructionBlock(settings, bases, "gemini");
+    const merged = mergeManagedBlock(
+      existing,
+      block,
+      MARKDOWN_MARKER_START,
+      MARKDOWN_MARKER_END,
+      "# Gemini Vault Instructions"
+    );
+    pushFile("GEMINI.md", merged, "Gemini CLI & agent vault instructions");
+  }
+
   if (settings.syncTargets.cursorIgnore) {
     const existing = existingFiles[".cursorignore"] ?? null;
     const block = renderIgnoreBlock(settings);
@@ -395,6 +410,18 @@ export function renderAllPolicyFiles(input: PolicyRenderInput): {
     pushFile(".claudeignore", merged, "Blocks Claude tools from scanning Sanctuary & system folders");
   }
 
+  if (settings.syncTargets.geminiIgnore) {
+    const existing = existingFiles[".geminiignore"] ?? null;
+    const block = renderIgnoreBlock(settings);
+    const merged = mergeManagedBlock(
+      existing,
+      block,
+      IGNORE_MARKER_START,
+      IGNORE_MARKER_END
+    );
+    pushFile(".geminiignore", merged, "Blocks Gemini CLI from scanning Sanctuary & system folders");
+  }
+
   if (settings.syncTargets.claudeSettingsJson) {
     const existing = existingFiles[".claude/settings.json"] ?? null;
     const rendered = renderClaudeSettingsJson(existing, settings);
@@ -407,4 +434,39 @@ export function renderAllPolicyFiles(input: PolicyRenderInput): {
   }
 
   return { files, nextManagedClaudeDenyRules };
+}
+
+/**
+ * Generates a portable JSON boundary manifest for MCP servers and external CLI wrappers.
+ */
+export function renderMcpPolicyJson(settings: AgentFenceSettings): string {
+  const denied = new Set<string>();
+  const readOnly = new Set<string>();
+  const writable = new Set<string>();
+
+  for (const sysPath of settings.protectedSystemPaths) {
+    const clean = normalizeVaultPath(sysPath);
+    if (clean) denied.add(`${clean}/`);
+  }
+
+  for (const rule of sortFolderRules(settings.folderRules)) {
+    const clean = normalizeVaultPath(rule.path);
+    if (!clean) continue;
+    if (rule.zone === "sanctuary") denied.add(`${clean}/`);
+    else if (rule.zone === "reference") readOnly.add(`${clean}/`);
+    else writable.add(`${clean}/`);
+  }
+
+  const payload = {
+    schema: "agentfence/mcp-policy/v1",
+    defaultZone: settings.defaultZone,
+    frontmatterOverrideKey: settings.frontmatterKey,
+    zones: {
+      denied: Array.from(denied).sort((a, b) => a.localeCompare(b)),
+      readOnly: Array.from(readOnly).sort((a, b) => a.localeCompare(b)),
+      writable: Array.from(writable).sort((a, b) => a.localeCompare(b)),
+    },
+  };
+
+  return `${JSON.stringify(payload, null, 2)}\n`;
 }

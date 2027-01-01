@@ -12,6 +12,7 @@ import {
   renderAllPolicyFiles,
   renderClaudeSettingsJson,
   renderInstructionBlock,
+  renderMcpPolicyJson,
 } from "../src/core/policyRenderer";
 import type { AgentFenceSettings, BaseSchemaSummary } from "../src/types";
 
@@ -158,10 +159,23 @@ describe("policyRenderer", () => {
     expect(files.map((f) => f.path)).toEqual([
       "AGENTS.md",
       "CLAUDE.md",
+      "GEMINI.md",
       ".cursorignore",
       ".claudeignore",
+      ".geminiignore",
       ".claude/settings.json",
     ]);
+
+    const geminiMd = files.find((f) => f.path === "GEMINI.md");
+    expect(geminiMd?.content).toContain("Gemini Vault Instructions");
+    const geminiIgnore = files.find((f) => f.path === ".geminiignore");
+    expect(geminiIgnore?.content).toContain("Private/");
+
+    const mcpJson = JSON.parse(renderMcpPolicyJson(settings)) as {
+      zones: { denied: string[]; writable: string[] };
+    };
+    expect(mcpJson.zones.denied).toContain("Private/");
+    expect(mcpJson.zones.writable).toContain("Inbox/");
 
     const cursorIgnore = files.find((f) => f.path === ".cursorignore");
     expect(cursorIgnore?.content).toContain("node_modules/");
