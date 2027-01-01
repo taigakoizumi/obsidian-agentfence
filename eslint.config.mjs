@@ -16,8 +16,6 @@ export default [
       "@typescript-eslint": tseslint,
     },
     rules: {
-      // Keep display() for broad Obsidian v1.6.6+ compatibility
-      "obsidianmd/settings-tab/prefer-setting-definitions": "off",
       "obsidianmd/ui/sentence-case": [
         "warn",
         {

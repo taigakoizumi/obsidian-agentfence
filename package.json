@@ -1,6 +1,6 @@
 {
   "name": "obsidian-agentfence",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Visual vault boundary manager, AI instruction file syncer, and sanctuary guard for Obsidian.",
   "main": "main.js",
   "scripts": {
@@ -21,21 +21,19 @@
     "bases",
     "pkm"
   ],
-  "author": "taigakoizumi",
+  "author": "Taiga Koizumi",
   "license": "MIT",
   "devDependencies": {
     "@types/node": "^22.10.0",
     "@typescript-eslint/eslint-plugin": "^8.20.0",
     "@typescript-eslint/parser": "^8.20.0",
-    "builtin-modules": "^4.0.0",
     "esbuild": "^0.25.0",
     "eslint": "^9.18.0",
     "eslint-plugin-obsidianmd": "latest",
-    "js-yaml": "^4.1.0",
-    "@types/js-yaml": "^4.0.9",
     "obsidian": "latest",
     "tslib": "^2.8.1",
     "typescript": "^5.7.3",
-    "vitest": "^3.0.4"
+    "vitest": "^3.0.4",
+    "yaml": "^2.7.0"
   }
 }

@@ -1,4 +1,4 @@
-import yaml from "js-yaml";
+import { parse as parseYaml } from "yaml";
 import { describe, expect, it } from "vitest";
 import { parseBaseContent, summarizeBaseFilters } from "../src/core/baseSchemaParser";
 
@@ -36,7 +36,7 @@ views:
 `;
 
     const summary = parseBaseContent("Databases/Books.base", sampleBase, (raw) =>
-      yaml.load(raw)
+      parseYaml(raw)
     );
 
     expect(summary).not.toBeNull();
@@ -64,7 +64,7 @@ views:
 
   it("returns null gracefully on invalid YAML", () => {
     const summary = parseBaseContent("Broken.base", "::: [invalid yaml", (raw) =>
-      yaml.load(raw)
+      parseYaml(raw)
     );
     expect(summary).toBeNull();
   });

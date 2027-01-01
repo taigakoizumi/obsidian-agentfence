@@ -1,4 +1,13 @@
-import { App, Notice, PluginSettingTab, Setting, TFolder } from "obsidian";
+import {
+  App,
+  Modal,
+  Notice,
+  PluginSettingTab,
+  Setting,
+  TFolder,
+  type IconName,
+  type SettingDefinitionItem,
+} from "obsidian";
 import { ZONE_METADATA, ZONE_ORDER } from "../constants";
 import {
   normalizeVaultPath,
@@ -9,10 +18,111 @@ import {
 import type AgentFencePlugin from "../main";
 import type { ZoneType } from "../types";
 
+const ZONE_OPTIONS: Record<string, string> = {
+  sanctuary: ZONE_METADATA.sanctuary.label,
+  reference: ZONE_METADATA.reference.label,
+  sandbox: ZONE_METADATA.sandbox.label,
+};
+
+function parseCsv(raw: string): string[] {
+  return raw
+    .split(",")
+    .map((item) => item.trim())
+    .filter((item) => item.length > 0);
+}
+
+class AddFolderRuleModal extends Modal {
+  private folderPath = "";
+  private zone: ZoneType = "sanctuary";
+  private note = "";
+
+  constructor(
+    app: App,
+    private onSubmit: (path: string, zone: ZoneType, note: string) => Promise<void>
+  ) {
+    super(app);
+  }
+
+  public onOpen(): void {
+    const { contentEl } = this;
+    contentEl.empty();
+    this.setTitle("Add folder rule");
+
+    const datalistId = "agentfence-modal-folder-suggestions";
+    const datalist = contentEl.createEl("datalist", {
+      attr: { id: datalistId },
+    });
+    const folders = this.app.vault
+      .getAllLoadedFiles()
+      .filter((f): f is TFolder => f instanceof TFolder && f.path.length > 0)
+      .map((f) => f.path)
+      .sort((a, b) => a.localeCompare(b));
+
+    for (const folder of folders) {
+      datalist.createEl("option", { attr: { value: folder } });
+    }
+
+    new Setting(contentEl)
+      .setName("Folder path")
+      .setDesc("Vault-relative folder path without leading or trailing slashes.")
+      .addText((text) => {
+        text.setPlaceholder("Private/Journal");
+        text.inputEl.setAttribute("list", datalistId);
+        text.onChange((value) => {
+          this.folderPath = value;
+        });
+      });
+
+    new Setting(contentEl)
+      .setName("Zone")
+      .setDesc("Access level granted to AI agents inside this folder.")
+      .addDropdown((dropdown) => {
+        for (const z of ZONE_ORDER) {
+          dropdown.addOption(z, ZONE_METADATA[z].label);
+        }
+        dropdown.setValue(this.zone).onChange((value) => {
+          this.zone = value as ZoneType;
+        });
+      });
+
+    new Setting(contentEl)
+      .setName("Agent note")
+      .setDesc("Optional explanation included in generated AGENTS.md and CLAUDE.md files.")
+      .addText((text) => {
+        text.setPlaceholder("Personal notes written by human");
+        text.onChange((value) => {
+          this.note = value;
+        });
+      });
+
+    const footerEl = contentEl.createDiv({ cls: "agentfence-modal-footer" });
+    const cancelBtn = footerEl.createEl("button", { text: "Cancel" });
+    cancelBtn.addEventListener("click", () => this.close());
+
+    const addBtn = footerEl.createEl("button", {
+      text: "Add rule",
+      cls: "mod-cta",
+    });
+    addBtn.addEventListener("click", () => {
+      void (async () => {
+        const cleaned = normalizeVaultPath(this.folderPath);
+        if (!cleaned) {
+          new Notice("Enter a valid folder path.");
+          return;
+        }
+        await this.onSubmit(cleaned, this.zone, this.note);
+        this.close();
+      })();
+    });
+  }
+
+  public onClose(): void {
+    this.contentEl.empty();
+  }
+}
+
 export class AgentFenceSettingTab extends PluginSettingTab {
-  private draftFolderPath = "";
-  private draftFolderZone: ZoneType = "sanctuary";
-  private draftFolderNote = "";
+  public icon: IconName = "shield";
 
   constructor(
     app: App,
@@ -21,482 +131,441 @@ export class AgentFenceSettingTab extends PluginSettingTab {
     super(app, plugin);
   }
 
-  public display(): void {
-    const { containerEl } = this;
-    containerEl.empty();
+  public getSettingDefinitions(): SettingDefinitionItem[] {
+    const sortedRules = sortFolderRules(this.plugin.settings.folderRules);
 
-    this.renderGeneralSection(containerEl);
-    this.renderFolderRulesSection(containerEl);
-    this.renderOverridesSection(containerEl);
-    this.renderSyncTargetsSection(containerEl);
-    this.renderGuardSection(containerEl);
-  }
-
-  private renderGeneralSection(containerEl: HTMLElement): void {
-    new Setting(containerEl).setName("General").setHeading();
-
-    new Setting(containerEl)
-      .setName("Default zone for unlisted folders")
-      .setDesc("Zone applied to notes that do not match any folder, tag, or frontmatter rule.")
-      .addDropdown((dropdown) => {
-        for (const zone of ZONE_ORDER) {
-          dropdown.addOption(zone, ZONE_METADATA[zone].label);
-        }
-        dropdown
-          .setValue(this.plugin.settings.defaultZone)
-          .onChange((value) => {
-            void (async () => {
-              this.plugin.settings.defaultZone = value as ZoneType;
-              await this.plugin.saveSettingsAndMaybeSync();
-            })();
-          });
-      });
-
-    new Setting(containerEl)
-      .setName("Auto-sync policy files on rule change")
-      .setDesc("Automatically update enabled instruction and ignore files whenever zone rules change.")
-      .addToggle((toggle) =>
-        toggle
-          .setValue(this.plugin.settings.autoSyncOnRuleChange)
-          .onChange((value) => {
-            void (async () => {
-              this.plugin.settings.autoSyncOnRuleChange = value;
-              await this.plugin.saveSettings();
-            })();
-          })
-      );
-
-    new Setting(containerEl)
-      .setName("Show file explorer zone badges")
-      .setDesc("Display subtle LOCK, READ, and EDIT badges next to configured folders.")
-      .addToggle((toggle) =>
-        toggle
-          .setValue(this.plugin.settings.showExplorerBadges)
-          .onChange((value) => {
-            void (async () => {
-              this.plugin.settings.showExplorerBadges = value;
-              await this.plugin.saveSettings();
-              this.plugin.explorerDecorator.refresh();
-            })();
-          })
-      );
-
-    new Setting(containerEl)
-      .setName("Show active zone in status bar")
-      .setDesc("Show the current note's resolved zone and open alert count in the status bar.")
-      .addToggle((toggle) =>
-        toggle
-          .setValue(this.plugin.settings.showStatusBar)
-          .onChange((value) => {
-            void (async () => {
-              this.plugin.settings.showStatusBar = value;
-              await this.plugin.saveSettings();
-              this.plugin.updateStatusBar();
-            })();
-          })
-      );
-  }
-
-  private renderFolderRulesSection(containerEl: HTMLElement): void {
-    new Setting(containerEl)
-      .setName("Folder zone rules")
-      .setDesc("Deepest matching folder path takes precedence. You can also right-click folders in the file explorer.")
-      .setHeading();
-
-    const datalistId = "agentfence-folder-suggestions";
-    const datalist = containerEl.createEl("datalist", { attr: { id: datalistId } });
-    const folders = this.app.vault
-      .getAllLoadedFiles()
-      .filter((f): f is TFolder => f instanceof TFolder && f.path.length > 0)
-      .map((f) => f.path)
-      .sort((a, b) => a.localeCompare(b));
-
-    for (const folderPath of folders) {
-      datalist.createEl("option", { attr: { value: folderPath } });
-    }
-
-    // Add new folder rule row
-    new Setting(containerEl)
-      .setName("Add folder rule")
-      .setDesc("Specify a vault-relative folder path, zone, and optional note for AI agents.")
-      .addText((text) => {
-        text.setPlaceholder("e.g. Private/Journal");
-        text.setValue(this.draftFolderPath);
-        text.inputEl.setAttribute("list", datalistId);
-        text.onChange((value) => {
-          this.draftFolderPath = value;
-        });
-      })
-      .addDropdown((dropdown) => {
-        for (const zone of ZONE_ORDER) {
-          dropdown.addOption(zone, ZONE_METADATA[zone].label);
-        }
-        dropdown
-          .setValue(this.draftFolderZone)
-          .onChange((value) => {
-            this.draftFolderZone = value as ZoneType;
-          });
-      })
-      .addText((text) => {
-        text.setPlaceholder("Optional agent note");
-        text.setValue(this.draftFolderNote);
-        text.onChange((value) => {
-          this.draftFolderNote = value;
-        });
-      })
-      .addButton((btn) =>
-        btn
-          .setButtonText("Add")
-          .setCta()
-          .onClick(() => {
-            void (async () => {
-              const cleaned = normalizeVaultPath(this.draftFolderPath);
-              if (!cleaned) {
-                new Notice("Enter a valid folder path.");
-                return;
-              }
+    return [
+      {
+        name: "Default zone for unlisted folders",
+        desc: "Zone applied to notes that do not match any folder, tag, or frontmatter rule.",
+        control: {
+          type: "dropdown",
+          key: "defaultZone",
+          options: ZONE_OPTIONS,
+        },
+      },
+      {
+        name: "Auto-sync policy files on rule change",
+        desc: "Automatically update enabled instruction and ignore files whenever zone rules change.",
+        control: {
+          type: "toggle",
+          key: "autoSyncOnRuleChange",
+        },
+      },
+      {
+        name: "Show file explorer zone badges",
+        desc: "Display subtle LOCK, READ, and EDIT badges next to configured folders.",
+        control: {
+          type: "toggle",
+          key: "showExplorerBadges",
+        },
+      },
+      {
+        name: "Show active zone in status bar",
+        desc: "Show the current note's resolved zone and open alert count in the status bar.",
+        control: {
+          type: "toggle",
+          key: "showStatusBar",
+        },
+      },
+      {
+        type: "list",
+        heading: "Folder zone rules",
+        emptyState:
+          "No folder rules configured. Add a folder here or right-click any folder in the file explorer.",
+        addItem: {
+          name: "Add folder rule",
+          action: () => {
+            new AddFolderRuleModal(this.app, async (path, zone, note) => {
               this.plugin.settings.folderRules = upsertFolderRule(
                 this.plugin.settings.folderRules,
-                cleaned,
-                this.draftFolderZone,
-                this.draftFolderNote
-              );
-              this.draftFolderPath = "";
-              this.draftFolderNote = "";
-              await this.plugin.saveSettingsAndMaybeSync();
-              this.display();
-            })();
-          })
-      );
-
-    const rules = sortFolderRules(this.plugin.settings.folderRules);
-    for (const rule of rules) {
-      new Setting(containerEl)
-        .setName(`${rule.path}/`)
-        .setDesc(rule.note ?? ZONE_METADATA[rule.zone].agentAccessSummary)
-        .addDropdown((dropdown) => {
-          for (const zone of ZONE_ORDER) {
-            dropdown.addOption(zone, ZONE_METADATA[zone].label);
-          }
-          dropdown.setValue(rule.zone).onChange((value) => {
-            void (async () => {
-              this.plugin.settings.folderRules = upsertFolderRule(
-                this.plugin.settings.folderRules,
-                rule.path,
-                value as ZoneType,
-                rule.note
+                path,
+                zone,
+                note
               );
               await this.plugin.saveSettingsAndMaybeSync();
-              this.display();
-            })();
-          });
-        })
-        .addExtraButton((btn) =>
-          btn
-            .setIcon("trash")
-            .setTooltip(`Remove rule for ${rule.path}`)
-            .onClick(() => {
-              void (async () => {
-                this.plugin.settings.folderRules = removeFolderRule(
-                  this.plugin.settings.folderRules,
-                  rule.path
-                );
-                await this.plugin.saveSettingsAndMaybeSync();
-                this.display();
-              })();
-            })
-        );
-    }
-  }
-
-  private renderOverridesSection(containerEl: HTMLElement): void {
-    new Setting(containerEl)
-      .setName("Note overrides and system locks")
-      .setHeading();
-
-    new Setting(containerEl)
-      .setName("Frontmatter override key")
-      .setDesc("YAML property that overrides a single note's zone (Sanctuary, Reference, or Sandbox).")
-      .addText((text) =>
-        text
-          .setPlaceholder("agent_zone")
-          .setValue(this.plugin.settings.frontmatterKey)
-          .onChange((value) => {
-            void (async () => {
-              this.plugin.settings.frontmatterKey = value.trim();
-              await this.plugin.saveSettingsAndMaybeSync();
-            })();
-          })
-      );
-
-    const parseCsv = (raw: string): string[] =>
-      raw
-        .split(",")
-        .map((item) => item.trim())
-        .filter((item) => item.length > 0);
-
-    new Setting(containerEl)
-      .setName("Sanctuary tags")
-      .setDesc("Comma-separated tags that lock a note into the Sanctuary zone.")
-      .addText((text) =>
-        text
-          .setPlaceholder("#private, #personal")
-          .setValue(this.plugin.settings.sanctuaryTags.join(", "))
-          .onChange((value) => {
-            void (async () => {
-              this.plugin.settings.sanctuaryTags = parseCsv(value);
-              await this.plugin.saveSettingsAndMaybeSync();
-            })();
-          })
-      );
-
-    new Setting(containerEl)
-      .setName("Reference tags")
-      .setDesc("Comma-separated tags that mark a note as read-only Reference.")
-      .addText((text) =>
-        text
-          .setPlaceholder("#evergreen, #docs")
-          .setValue(this.plugin.settings.referenceTags.join(", "))
-          .onChange((value) => {
-            void (async () => {
-              this.plugin.settings.referenceTags = parseCsv(value);
-              await this.plugin.saveSettingsAndMaybeSync();
-            })();
-          })
-      );
-
-    new Setting(containerEl)
-      .setName("Sandbox tags")
-      .setDesc("Comma-separated tags that mark a note as AI-editable Sandbox.")
-      .addText((text) =>
-        text
-          .setPlaceholder("#draft, #staging")
-          .setValue(this.plugin.settings.sandboxTags.join(", "))
-          .onChange((value) => {
-            void (async () => {
-              this.plugin.settings.sandboxTags = parseCsv(value);
-              await this.plugin.saveSettingsAndMaybeSync();
-            })();
-          })
-      );
-
-    new Setting(containerEl)
-      .setName("Protected system paths")
-      .setDesc("Comma-separated system directories always locked as Sanctuary.")
-      .addText((text) =>
-        text
-          .setPlaceholder(`${this.app.vault.configDir}, .trash, .git`)
-          .setValue(this.plugin.settings.protectedSystemPaths.join(", "))
-          .onChange((value) => {
-            void (async () => {
-              this.plugin.settings.protectedSystemPaths = parseCsv(value);
-              await this.plugin.saveSettingsAndMaybeSync();
-            })();
-          })
-      );
-  }
-
-  private renderSyncTargetsSection(containerEl: HTMLElement): void {
-    new Setting(containerEl)
-      .setName("Policy file synchronization")
-      .setDesc("Generated sections use AgentFence markers so your custom rules outside them are preserved.")
-      .setHeading();
-
-    new Setting(containerEl)
-      .setName("Sync AGENTS.md")
-      .setDesc("Cross-agent boundary and schema instructions for Codex, Cursor, and MCP tools.")
-      .addToggle((toggle) =>
-        toggle
-          .setValue(this.plugin.settings.syncTargets.agentsMd)
-          .onChange((value) => {
-            void (async () => {
-              this.plugin.settings.syncTargets.agentsMd = value;
-              await this.plugin.saveSettings();
-            })();
-          })
-      );
-
-    new Setting(containerEl)
-      .setName("Sync CLAUDE.md")
-      .setDesc("Vault boundary and schema instructions for Claude Code and Claudian.")
-      .addToggle((toggle) =>
-        toggle
-          .setValue(this.plugin.settings.syncTargets.claudeMd)
-          .onChange((value) => {
-            void (async () => {
-              this.plugin.settings.syncTargets.claudeMd = value;
-              await this.plugin.saveSettings();
-            })();
-          })
-      );
-
-    new Setting(containerEl)
-      .setName("Sync .cursorignore")
-      .setDesc("Exclude Sanctuary and protected system paths from Cursor indexing.")
-      .addToggle((toggle) =>
-        toggle
-          .setValue(this.plugin.settings.syncTargets.cursorIgnore)
-          .onChange((value) => {
-            void (async () => {
-              this.plugin.settings.syncTargets.cursorIgnore = value;
-              await this.plugin.saveSettings();
-            })();
-          })
-      );
-
-    new Setting(containerEl)
-      .setName("Sync .claudeignore")
-      .setDesc("Exclude Sanctuary and protected system paths from Claude scanning.")
-      .addToggle((toggle) =>
-        toggle
-          .setValue(this.plugin.settings.syncTargets.claudeIgnore)
-          .onChange((value) => {
-            void (async () => {
-              this.plugin.settings.syncTargets.claudeIgnore = value;
-              await this.plugin.saveSettings();
-            })();
-          })
-      );
-
-    new Setting(containerEl)
-      .setName("Sync .claude/settings.json deny rules")
-      .setDesc("Merge Read, Edit, and Write permissions.deny rules for Sanctuary and Reference folders.")
-      .addToggle((toggle) =>
-        toggle
-          .setValue(this.plugin.settings.syncTargets.claudeSettingsJson)
-          .onChange((value) => {
-            void (async () => {
-              this.plugin.settings.syncTargets.claudeSettingsJson = value;
-              await this.plugin.saveSettings();
-            })();
-          })
-      );
-
-    new Setting(containerEl)
-      .setName("Include Bases (.base) schema summaries")
-      .setDesc("Scan non-Sanctuary .base files and inject expected frontmatter properties into AGENTS.md and CLAUDE.md.")
-      .addToggle((toggle) =>
-        toggle
-          .setValue(this.plugin.settings.includeBasesSchemas)
-          .onChange((value) => {
-            void (async () => {
-              this.plugin.settings.includeBasesSchemas = value;
-              await this.plugin.saveSettings();
-            })();
-          })
-      );
-
-    new Setting(containerEl)
-      .setName("Instruction line budget")
-      .setDesc("Soft maximum lines for the managed instruction block to prevent prompt drift (recommended: 100-180).")
-      .addSlider((slider) =>
-        slider
-          .setLimits(60, 200, 10)
-          .setValue(this.plugin.settings.maxGeneratedLines)
-          .onChange((value) => {
-            void (async () => {
-              this.plugin.settings.maxGeneratedLines = value;
-              await this.plugin.saveSettings();
-            })();
-          })
-      );
-
-    new Setting(containerEl)
-      .setName("Custom vault conventions")
-      .setDesc("Extra Markdown bullets appended inside the managed block of AGENTS.md and CLAUDE.md.")
-      .addTextArea((area) => {
-        area.setValue(this.plugin.settings.customGuidelines);
-        area.inputEl.rows = 4;
-        area.inputEl.addClass("agentfence-textarea");
-        area.onChange((value) => {
+              await this.plugin.primeGuardedSnapshots();
+              this.update();
+            }).open();
+          },
+        },
+        onDelete: (index) => {
+          const target = sortedRules[index];
+          if (!target) return;
           void (async () => {
-            this.plugin.settings.customGuidelines = value;
-            await this.plugin.saveSettings();
+            this.plugin.settings.folderRules = removeFolderRule(
+              this.plugin.settings.folderRules,
+              target.path
+            );
+            await this.plugin.saveSettingsAndMaybeSync();
+            this.update();
           })();
-        });
-      });
-
-    new Setting(containerEl)
-      .setName("Run policy sync")
-      .setDesc("Preview generated changes or write all enabled policy files now.")
-      .addButton((btn) =>
-        btn.setButtonText("Preview").onClick(() => {
-          void this.plugin.openSyncPreviewModal();
-        })
-      )
-      .addButton((btn) =>
-        btn
-          .setButtonText("Sync now")
-          .setCta()
-          .onClick(() => {
-            void this.plugin.syncPolicyFiles(true);
-          })
-      );
+        },
+        items: sortedRules.map((rule) => ({
+          name: `${rule.path}/`,
+          desc: rule.note ?? ZONE_METADATA[rule.zone].agentAccessSummary,
+          control: {
+            type: "dropdown",
+            key: `folderRule:${rule.path}`,
+            options: ZONE_OPTIONS,
+          },
+        })),
+      },
+      {
+        type: "group",
+        heading: "Note overrides and system locks",
+        items: [
+          {
+            name: "Frontmatter override key",
+            desc: "YAML property that overrides a single note's zone (Sanctuary, Reference, or Sandbox).",
+            control: {
+              type: "text",
+              key: "frontmatterKey",
+              placeholder: "agent_zone",
+            },
+          },
+          {
+            name: "Sanctuary tags",
+            desc: "Comma-separated tags that lock a note into the Sanctuary zone.",
+            control: {
+              type: "text",
+              key: "sanctuaryTags",
+              placeholder: "#private, #personal",
+            },
+          },
+          {
+            name: "Reference tags",
+            desc: "Comma-separated tags that mark a note as read-only Reference.",
+            control: {
+              type: "text",
+              key: "referenceTags",
+              placeholder: "#evergreen, #docs",
+            },
+          },
+          {
+            name: "Sandbox tags",
+            desc: "Comma-separated tags that mark a note as AI-editable Sandbox.",
+            control: {
+              type: "text",
+              key: "sandboxTags",
+              placeholder: "#draft, #staging",
+            },
+          },
+          {
+            name: "Protected system paths",
+            desc: "Comma-separated system directories always locked as Sanctuary.",
+            control: {
+              type: "text",
+              key: "protectedSystemPaths",
+              placeholder: `${this.app.vault.configDir}, .trash, .git`,
+            },
+          },
+        ],
+      },
+      {
+        type: "group",
+        heading: "Policy file synchronization",
+        items: [
+          {
+            name: "Sync AGENTS.md",
+            desc: "Cross-agent boundary and schema instructions for Codex, Cursor, and MCP tools.",
+            control: {
+              type: "toggle",
+              key: "syncTargets.agentsMd",
+            },
+          },
+          {
+            name: "Sync CLAUDE.md",
+            desc: "Vault boundary and schema instructions for Claude Code and Claudian.",
+            control: {
+              type: "toggle",
+              key: "syncTargets.claudeMd",
+            },
+          },
+          {
+            name: "Sync .cursorignore",
+            desc: "Exclude Sanctuary and protected system paths from Cursor indexing.",
+            control: {
+              type: "toggle",
+              key: "syncTargets.cursorIgnore",
+            },
+          },
+          {
+            name: "Sync .claudeignore",
+            desc: "Exclude Sanctuary and protected system paths from Claude scanning.",
+            control: {
+              type: "toggle",
+              key: "syncTargets.claudeIgnore",
+            },
+          },
+          {
+            name: "Sync .claude/settings.json deny rules",
+            desc: "Merge Read, Edit, and Write permissions.deny rules for Sanctuary and Reference folders.",
+            control: {
+              type: "toggle",
+              key: "syncTargets.claudeSettingsJson",
+            },
+          },
+          {
+            name: "Include Bases (.base) schema summaries",
+            desc: "Scan non-Sanctuary .base files and inject expected frontmatter properties into AGENTS.md and CLAUDE.md.",
+            control: {
+              type: "toggle",
+              key: "includeBasesSchemas",
+            },
+          },
+          {
+            name: "Instruction line budget",
+            desc: "Soft maximum lines for the managed instruction block to prevent prompt drift (recommended: 100-180).",
+            control: {
+              type: "slider",
+              key: "maxGeneratedLines",
+              min: 60,
+              max: 200,
+              step: 10,
+            },
+          },
+          {
+            name: "Custom vault conventions",
+            desc: "Extra Markdown bullets appended inside the managed block of AGENTS.md and CLAUDE.md.",
+            control: {
+              type: "textarea",
+              key: "customGuidelines",
+              rows: 4,
+            },
+          },
+          {
+            name: "Run policy sync",
+            desc: "Preview generated changes or write all enabled policy files now.",
+            render: (setting) => {
+              setting
+                .addButton((btn) =>
+                  btn.setButtonText("Preview").onClick(() => {
+                    void this.plugin.openSyncPreviewModal();
+                  })
+                )
+                .addButton((btn) =>
+                  btn
+                    .setButtonText("Sync now")
+                    .setCta()
+                    .onClick(() => {
+                      void this.plugin.syncPolicyFiles(true);
+                    })
+                );
+            },
+          },
+        ],
+      },
+      {
+        type: "group",
+        heading: "Sanctuary guard",
+        items: [
+          {
+            name: "Enable Sanctuary guard",
+            desc: "Monitor protected zones for modifications made outside the Obsidian editor.",
+            control: {
+              type: "toggle",
+              key: "guard.enabled",
+            },
+          },
+          {
+            name: "Guard Sanctuary zone",
+            desc: "Raise alerts when external tools edit, create, or delete notes in Sanctuary.",
+            control: {
+              type: "toggle",
+              key: "guard.guardSanctuary",
+            },
+          },
+          {
+            name: "Guard Reference zone",
+            desc: "Raise alerts when external tools modify or delete read-only Reference notes.",
+            control: {
+              type: "toggle",
+              key: "guard.guardReference",
+            },
+          },
+          {
+            name: "Auto-revert Sanctuary edits",
+            desc: "Automatically restore Sanctuary files on external edit while keeping the rejected diff in alert history.",
+            control: {
+              type: "toggle",
+              key: "guard.autoRevertSanctuary",
+            },
+          },
+        ],
+      },
+    ];
   }
 
-  private renderGuardSection(containerEl: HTMLElement): void {
-    new Setting(containerEl)
-      .setName("Sanctuary guard")
-      .setDesc("Detects external modifications (such as CLI agents or MCP servers) to protected notes and enables one-click restore.")
-      .setHeading();
+  public getControlValue(key: string): unknown {
+    const s = this.plugin.settings;
 
-    new Setting(containerEl)
-      .setName("Enable Sanctuary guard")
-      .setDesc("Monitor protected zones for modifications made outside the Obsidian editor.")
-      .addToggle((toggle) =>
-        toggle
-          .setValue(this.plugin.settings.guard.enabled)
-          .onChange((value) => {
-            void (async () => {
-              this.plugin.settings.guard.enabled = value;
-              await this.plugin.saveSettings();
-              if (value) {
-                await this.plugin.primeGuardedSnapshots();
-              }
-            })();
-          })
+    if (key.startsWith("folderRule:")) {
+      const folderPath = key.slice("folderRule:".length);
+      return (
+        s.folderRules.find((r) => normalizeVaultPath(r.path) === folderPath)?.zone ??
+        s.defaultZone
       );
+    }
 
-    new Setting(containerEl)
-      .setName("Guard Sanctuary zone")
-      .setDesc("Raise alerts when external tools edit, create, or delete notes in Sanctuary.")
-      .addToggle((toggle) =>
-        toggle
-          .setValue(this.plugin.settings.guard.guardSanctuary)
-          .onChange((value) => {
-            void (async () => {
-              this.plugin.settings.guard.guardSanctuary = value;
-              await this.plugin.saveSettings();
-            })();
-          })
-      );
+    switch (key) {
+      case "defaultZone":
+        return s.defaultZone;
+      case "autoSyncOnRuleChange":
+        return s.autoSyncOnRuleChange;
+      case "showExplorerBadges":
+        return s.showExplorerBadges;
+      case "showStatusBar":
+        return s.showStatusBar;
+      case "frontmatterKey":
+        return s.frontmatterKey;
+      case "sanctuaryTags":
+        return s.sanctuaryTags.join(", ");
+      case "referenceTags":
+        return s.referenceTags.join(", ");
+      case "sandboxTags":
+        return s.sandboxTags.join(", ");
+      case "protectedSystemPaths":
+        return s.protectedSystemPaths.join(", ");
+      case "syncTargets.agentsMd":
+        return s.syncTargets.agentsMd;
+      case "syncTargets.claudeMd":
+        return s.syncTargets.claudeMd;
+      case "syncTargets.cursorIgnore":
+        return s.syncTargets.cursorIgnore;
+      case "syncTargets.claudeIgnore":
+        return s.syncTargets.claudeIgnore;
+      case "syncTargets.claudeSettingsJson":
+        return s.syncTargets.claudeSettingsJson;
+      case "includeBasesSchemas":
+        return s.includeBasesSchemas;
+      case "maxGeneratedLines":
+        return s.maxGeneratedLines;
+      case "customGuidelines":
+        return s.customGuidelines;
+      case "guard.enabled":
+        return s.guard.enabled;
+      case "guard.guardSanctuary":
+        return s.guard.guardSanctuary;
+      case "guard.guardReference":
+        return s.guard.guardReference;
+      case "guard.autoRevertSanctuary":
+        return s.guard.autoRevertSanctuary;
+      default:
+        return undefined;
+    }
+  }
 
-    new Setting(containerEl)
-      .setName("Guard Reference zone")
-      .setDesc("Raise alerts when external tools modify or delete read-only Reference notes.")
-      .addToggle((toggle) =>
-        toggle
-          .setValue(this.plugin.settings.guard.guardReference)
-          .onChange((value) => {
-            void (async () => {
-              this.plugin.settings.guard.guardReference = value;
-              await this.plugin.saveSettings();
-            })();
-          })
-      );
+  public async setControlValue(key: string, value: unknown): Promise<void> {
+    const s = this.plugin.settings;
 
-    new Setting(containerEl)
-      .setName("Auto-revert Sanctuary edits")
-      .setDesc("Automatically restore Sanctuary files on external edit while keeping the rejected diff in alert history.")
-      .addToggle((toggle) =>
-        toggle
-          .setValue(this.plugin.settings.guard.autoRevertSanctuary)
-          .onChange((value) => {
-            void (async () => {
-              this.plugin.settings.guard.autoRevertSanctuary = value;
-              await this.plugin.saveSettings();
-            })();
-          })
+    if (key.startsWith("folderRule:")) {
+      const folderPath = key.slice("folderRule:".length);
+      const existing = s.folderRules.find(
+        (r) => normalizeVaultPath(r.path) === folderPath
       );
+      s.folderRules = upsertFolderRule(
+        s.folderRules,
+        folderPath,
+        value as ZoneType,
+        existing?.note
+      );
+      await this.plugin.saveSettingsAndMaybeSync();
+      await this.plugin.primeGuardedSnapshots();
+      this.update();
+      return;
+    }
+
+    switch (key) {
+      case "defaultZone":
+        s.defaultZone = value as ZoneType;
+        await this.plugin.saveSettingsAndMaybeSync();
+        break;
+      case "autoSyncOnRuleChange":
+        s.autoSyncOnRuleChange = Boolean(value);
+        await this.plugin.saveSettings();
+        break;
+      case "showExplorerBadges":
+        s.showExplorerBadges = Boolean(value);
+        await this.plugin.saveSettings();
+        this.plugin.explorerDecorator.refresh();
+        break;
+      case "showStatusBar":
+        s.showStatusBar = Boolean(value);
+        await this.plugin.saveSettings();
+        this.plugin.updateStatusBar();
+        break;
+      case "frontmatterKey":
+        s.frontmatterKey = String(value).trim();
+        await this.plugin.saveSettingsAndMaybeSync();
+        break;
+      case "sanctuaryTags":
+        s.sanctuaryTags = parseCsv(String(value));
+        await this.plugin.saveSettingsAndMaybeSync();
+        break;
+      case "referenceTags":
+        s.referenceTags = parseCsv(String(value));
+        await this.plugin.saveSettingsAndMaybeSync();
+        break;
+      case "sandboxTags":
+        s.sandboxTags = parseCsv(String(value));
+        await this.plugin.saveSettingsAndMaybeSync();
+        break;
+      case "protectedSystemPaths":
+        s.protectedSystemPaths = parseCsv(String(value));
+        await this.plugin.saveSettingsAndMaybeSync();
+        break;
+      case "syncTargets.agentsMd":
+        s.syncTargets.agentsMd = Boolean(value);
+        await this.plugin.saveSettings();
+        break;
+      case "syncTargets.claudeMd":
+        s.syncTargets.claudeMd = Boolean(value);
+        await this.plugin.saveSettings();
+        break;
+      case "syncTargets.cursorIgnore":
+        s.syncTargets.cursorIgnore = Boolean(value);
+        await this.plugin.saveSettings();
+        break;
+      case "syncTargets.claudeIgnore":
+        s.syncTargets.claudeIgnore = Boolean(value);
+        await this.plugin.saveSettings();
+        break;
+      case "syncTargets.claudeSettingsJson":
+        s.syncTargets.claudeSettingsJson = Boolean(value);
+        await this.plugin.saveSettings();
+        break;
+      case "includeBasesSchemas":
+        s.includeBasesSchemas = Boolean(value);
+        await this.plugin.saveSettings();
+        break;
+      case "maxGeneratedLines":
+        s.maxGeneratedLines = Number(value);
+        await this.plugin.saveSettings();
+        break;
+      case "customGuidelines":
+        s.customGuidelines = String(value);
+        await this.plugin.saveSettings();
+        break;
+      case "guard.enabled":
+        s.guard.enabled = Boolean(value);
+        await this.plugin.saveSettings();
+        if (s.guard.enabled) {
+          await this.plugin.primeGuardedSnapshots();
+        }
+        break;
+      case "guard.guardSanctuary":
+        s.guard.guardSanctuary = Boolean(value);
+        await this.plugin.saveSettings();
+        break;
+      case "guard.guardReference":
+        s.guard.guardReference = Boolean(value);
+        await this.plugin.saveSettings();
+        break;
+      case "guard.autoRevertSanctuary":
+        s.guard.autoRevertSanctuary = Boolean(value);
+        await this.plugin.saveSettings();
+        break;
+    }
   }
 }
