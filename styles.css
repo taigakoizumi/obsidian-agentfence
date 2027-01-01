@@ -1,0 +1,400 @@
+/* AgentFence styles — built with native Obsidian CSS variables */
+
+:root {
+  --agentfence-sanctuary-bg: rgba(var(--color-red-rgb, 233, 49, 71), 0.14);
+  --agentfence-sanctuary-fg: var(--color-red, #e93147);
+  --agentfence-reference-bg: rgba(var(--color-yellow-rgb, 224, 172, 0), 0.16);
+  --agentfence-reference-fg: var(--color-orange, #ec7500);
+  --agentfence-sandbox-bg: rgba(var(--color-green-rgb, 8, 185, 78), 0.14);
+  --agentfence-sandbox-fg: var(--color-green, #08b94e);
+}
+
+.agentfence-zone-sanctuary {
+  background-color: var(--agentfence-sanctuary-bg);
+  color: var(--agentfence-sanctuary-fg);
+}
+
+.agentfence-zone-reference {
+  background-color: var(--agentfence-reference-bg);
+  color: var(--agentfence-reference-fg);
+}
+
+.agentfence-zone-sandbox {
+  background-color: var(--agentfence-sandbox-bg);
+  color: var(--agentfence-sandbox-fg);
+}
+
+/* File Explorer folder badge */
+.agentfence-explorer-badge {
+  margin-left: auto;
+  padding: 1px 5px;
+  border-radius: var(--radius-s, 4px);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  line-height: 1.4;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+/* Status bar */
+.agentfence-status-bar {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.agentfence-status-pill {
+  padding: 1px 6px;
+  border-radius: var(--radius-s, 4px);
+  font-weight: 600;
+  font-size: var(--font-smallest, 11px);
+}
+
+.agentfence-status-alert {
+  color: var(--agentfence-sanctuary-fg);
+  font-weight: 700;
+}
+
+/* Dashboard view */
+.agentfence-dashboard {
+  padding: var(--size-4-3, 12px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-4, 16px);
+}
+
+.agentfence-dash-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.agentfence-dash-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.agentfence-dash-title-group h4 {
+  margin: 0;
+}
+
+.agentfence-dash-icon {
+  display: inline-flex;
+  color: var(--interactive-accent);
+}
+
+.agentfence-dash-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.agentfence-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--background-modifier-border);
+}
+
+.agentfence-section h5 {
+  margin: 0;
+  font-size: var(--font-ui-small, 13px);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.agentfence-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.agentfence-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.agentfence-stat-card {
+  padding: 10px 8px;
+  border-radius: var(--radius-m, 8px);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.agentfence-stat-top {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--font-smallest, 11px);
+  font-weight: 600;
+}
+
+.agentfence-stat-top svg {
+  width: 13px;
+  height: 13px;
+}
+
+.agentfence-stat-value {
+  font-size: 1.35em;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.agentfence-stat-sub {
+  font-size: var(--font-smallest, 11px);
+  opacity: 0.8;
+}
+
+.agentfence-ratio-bar {
+  height: 6px;
+  width: 100%;
+  border-radius: 999px;
+  overflow: hidden;
+  display: flex;
+  background-color: var(--background-modifier-border);
+}
+
+.agentfence-ratio-seg.is-sanctuary {
+  background-color: var(--agentfence-sanctuary-fg);
+}
+
+.agentfence-ratio-seg.is-reference {
+  background-color: var(--agentfence-reference-fg);
+}
+
+.agentfence-ratio-seg.is-sandbox {
+  background-color: var(--agentfence-sandbox-fg);
+}
+
+.agentfence-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.agentfence-list-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius-s, 6px);
+  background-color: var(--background-secondary);
+}
+
+.agentfence-list-item.is-alert {
+  border: 1px solid var(--agentfence-sanctuary-fg);
+}
+
+.agentfence-list-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.agentfence-item-title {
+  font-weight: 600;
+  font-size: var(--font-ui-small, 13px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agentfence-inline-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.agentfence-icon-btn {
+  padding: 4px 6px;
+}
+
+.agentfence-link-btn {
+  font-size: var(--font-smallest, 11px);
+  padding: 2px 6px;
+}
+
+.agentfence-ok-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius-s, 6px);
+  background-color: var(--agentfence-sandbox-bg);
+  color: var(--agentfence-sandbox-fg);
+  font-size: var(--font-ui-small, 13px);
+}
+
+.agentfence-ok-banner svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.agentfence-pill {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: var(--font-smallest, 11px);
+  font-weight: 600;
+  background-color: var(--background-modifier-hover);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.agentfence-pill.is-synced {
+  background-color: var(--agentfence-sandbox-bg);
+  color: var(--agentfence-sandbox-fg);
+}
+
+.agentfence-pill.is-changed,
+.agentfence-pill.is-new {
+  background-color: var(--agentfence-reference-bg);
+  color: var(--agentfence-reference-fg);
+}
+
+.agentfence-muted {
+  color: var(--text-muted);
+}
+
+.agentfence-small {
+  font-size: var(--font-smallest, 11px);
+}
+
+.agentfence-compact-note {
+  margin-top: 4px;
+  margin-bottom: 10px;
+}
+
+/* Modals */
+.agentfence-modal .modal-content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.agentfence-preview-summary {
+  font-size: var(--font-ui-small, 13px);
+  color: var(--text-muted);
+  margin-bottom: 10px;
+}
+
+.agentfence-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.agentfence-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-s, 6px);
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-secondary);
+}
+
+.agentfence-tab.is-active {
+  border-color: var(--interactive-accent);
+  background: var(--background-primary);
+}
+
+.agentfence-preview-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.agentfence-code-block {
+  max-height: 360px;
+  overflow: auto;
+  padding: 12px;
+  border-radius: var(--radius-s, 6px);
+  background-color: var(--background-secondary);
+  font-size: 12px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.agentfence-violation-header {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.agentfence-violation-path {
+  font-family: var(--font-monospace);
+  font-weight: 700;
+  word-break: break-all;
+}
+
+.agentfence-badges-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.agentfence-diff-box {
+  max-height: 340px;
+  overflow: auto;
+  border-radius: var(--radius-s, 6px);
+  border: 1px solid var(--background-modifier-border);
+  background-color: var(--background-secondary);
+  font-family: var(--font-monospace);
+  font-size: 12px;
+}
+
+.agentfence-diff-line {
+  display: flex;
+  padding: 1px 8px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.agentfence-diff-line.is-added {
+  background-color: var(--agentfence-sandbox-bg);
+  color: var(--agentfence-sandbox-fg);
+}
+
+.agentfence-diff-line.is-removed {
+  background-color: var(--agentfence-sanctuary-bg);
+  color: var(--agentfence-sanctuary-fg);
+}
+
+.agentfence-diff-prefix {
+  width: 14px;
+  flex-shrink: 0;
+  user-select: none;
+  font-weight: 700;
+}
+
+.agentfence-diff-text {
+  flex: 1;
+}
+
+.agentfence-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.agentfence-textarea {
+  width: 100%;
+  min-width: 260px;
+}

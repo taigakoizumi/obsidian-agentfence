@@ -1,0 +1,15 @@
+# Dependencies
+node_modules/
+
+# Build output (distributed via GitHub Releases per Obsidian guidelines)
+main.js
+*.map
+
+# Local environment & OS
+.DS_Store
+Thumbs.db
+.env
+.env.local
+.vscode/
+.idea/
+coverage/
