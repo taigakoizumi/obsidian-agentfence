@@ -119,14 +119,26 @@ npm run build      # Production bundle (outputs main.js)
 
 ---
 
-## Related Plugins (Vault Maintenance & AI-Ready Suite)
+## Related Plugins (AI & Bases Vault Suite / Utilities)
 
-More 100% local, zero-lock-in Obsidian plugins by the same author:
+All plugins below are **100% local, zero-lock-in, mobile-friendly**, and available in Obsidian Community Plugins:
 
-- **[BaseDoctor](https://github.com/taigakoizumi/obsidian-base-doctor)** — Zero-config Obsidian Bases frontmatter diagnostics, near-miss note rescue, and legacy Dataview migration with preview and batch undo.
-- **[RotRadar](https://github.com/taigakoizumi/obsidian-rot-radar)** — Fight AI context rot and stale hub notes with impact-weighted freshness scoring and a native Obsidian Bases view.
-- **[VaultDiet](https://github.com/taigakoizumi/obsidian-vault-diet)** — Audit installed plugins for bloat, core feature overlaps, and syntax lock-in, with safe Admonition-to-Callout migration.
-- **[Paste Doctor](https://github.com/taigakoizumi/paste-doctor)** — Clean pasted text, rich HTML, and ChatGPT/Claude LaTeX math from PDFs, Word, web pages, and AI chats offline.
+### AI & Bases Vault Maintenance Suite (4-Plugin Suite)
+
+| Plugin | Role in your vault | Install |
+| :--- | :--- | :--- |
+| **AgentFence** *(this plugin)* | AI permission zones (`Sanctuary`/`Reference`/`Sandbox`), 9-target policy sync (Claude/Cursor MDC/Copilot/Gemini), exposed secret scanner & external-edit guard. | `obsidian://show-plugin?id=agentfence` |
+| **[BaseDoctor](https://github.com/taigakoizumi/obsidian-base-doctor)** | Zero-config Bases frontmatter diagnostics (`AND`/`OR`/`NOT`), near-miss note rescue, Dataview `TABLE` → `.base` converter & batch undo. | `obsidian://show-plugin?id=base-doctor` |
+| **[VaultDiet](https://github.com/taigakoizumi/obsidian-vault-diet)** | Audit installed plugins for bloat, 30+ core overlaps (v1.16), disabled leftovers & syntax lock-in, plus Admonition → Callout migration. | `obsidian://show-plugin?id=vault-diet` |
+| **[RotRadar](https://github.com/taigakoizumi/obsidian-rot-radar)** | Fight AI context rot with a native Bases view, 5-minute single-card review, folder/tag half-lives, critical note banners & AgentFence zone synergy. | `obsidian://show-plugin?id=rot-radar` |
+
+### Everyday Utilities
+
+| Plugin | What it does | Install |
+| :--- | :--- | :--- |
+| **[Paste Doctor](https://github.com/taigakoizumi/paste-doctor)** | Clean pasted text, rich HTML, and ChatGPT/Claude LaTeX math, preambles, emojis & full-width alnum from PDFs, Word, web pages, and AI chats offline. | `obsidian://show-plugin?id=paste-doctor` |
+| **[Folder Peek](https://github.com/taigakoizumi/folder-peek)** | Preview any folder on hover or long-press with note/PDF/Bases/Canvas counts, recent edits, inline task completion & in-folder search. | `obsidian://show-plugin?id=folder-peek` |
+| **[Todays Home](https://github.com/taigakoizumi/todays-home)** | Standalone daily dashboard & sidebar uniting today's schedule, Daily Notes, free focus slots, open tasks & URI quick capture. | `obsidian://show-plugin?id=todays-home` |
 
 ## Support Development
 
