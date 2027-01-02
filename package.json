@@ -1,6 +1,6 @@
 {
   "name": "obsidian-agentfence",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Visual vault boundary manager, AI instruction file syncer, and sanctuary guard for Obsidian.",
   "main": "main.js",
   "scripts": {

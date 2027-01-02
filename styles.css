@@ -414,3 +414,14 @@
   width: 100%;
   min-width: 260px;
 }
+
+.agentfence-secret-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.agentfence-mono {
+  font-family: var(--font-monospace);
+}

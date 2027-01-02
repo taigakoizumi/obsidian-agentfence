@@ -1,4 +1,4 @@
-import { ItemView, Notice, WorkspaceLeaf, setIcon } from "obsidian";
+import { ItemView, Notice, TFile, WorkspaceLeaf, setIcon } from "obsidian";
 import { VIEW_TYPE_DASHBOARD, ZONE_METADATA, ZONE_ORDER } from "../constants";
 import {
   removeFolderRule,
@@ -42,9 +42,10 @@ export class AgentFenceDashboardView extends ItemView {
     if (this.isLoading) return;
     this.isLoading = true;
     try {
-      const result = await this.plugin.syncService.getSyncStatuses(
-        this.plugin.settings
-      );
+      const [result] = await Promise.all([
+        this.plugin.syncService.getSyncStatuses(this.plugin.settings),
+        this.plugin.scanReadableZonesForSecrets(false),
+      ]);
       this.statuses = result.statuses;
       this.bases = result.bases;
       this.render();
@@ -62,9 +63,91 @@ export class AgentFenceDashboardView extends ItemView {
     this.renderZoneOverview(container);
     this.renderQuickZoneTester(container);
     this.renderViolationsSection(container);
+    this.renderExposedSecretsSection(container);
     this.renderSyncTargetsSection(container);
     this.renderFolderRulesSection(container);
     this.renderBasesSection(container);
+  }
+
+  private renderExposedSecretsSection(container: HTMLElement): void {
+    const findings = this.plugin.exposedSecrets;
+    const section = container.createDiv({ cls: "agentfence-section" });
+    const headingRow = section.createDiv({ cls: "agentfence-section-heading" });
+    headingRow.createEl("h5", {
+      text:
+        findings.length > 0
+          ? `Exposed secrets (${findings.length})`
+          : "Secret exposure scan",
+    });
+
+    const scanBtn = headingRow.createEl("button", {
+      text: "Scan now",
+      cls: "agentfence-link-btn",
+    });
+    scanBtn.addEventListener("click", () => {
+      void (async () => {
+        await this.plugin.scanReadableZonesForSecrets(true);
+        this.render();
+      })();
+    });
+
+    if (findings.length === 0) {
+      const okBox = section.createDiv({ cls: "agentfence-ok-banner" });
+      const iconEl = okBox.createSpan();
+      setIcon(iconEl, "shield-check");
+      okBox.createSpan({
+        text: "No exposed API keys or tokens detected in Reference/Sandbox notes.",
+      });
+      return;
+    }
+
+    const list = section.createDiv({ cls: "agentfence-list" });
+    for (const finding of findings.slice(0, 10)) {
+      const row = list.createDiv({ cls: "agentfence-list-item is-alert" });
+      const main = row.createDiv({ cls: "agentfence-list-main" });
+
+      const titleRow = main.createDiv({ cls: "agentfence-secret-title-row" });
+      titleRow.createSpan({
+        text: `${finding.path}:${finding.line}`,
+        cls: "agentfence-item-title",
+      });
+      titleRow.createSpan({
+        text: ZONE_METADATA[finding.zone].badgeText,
+        cls: `agentfence-pill agentfence-zone-${finding.zone}`,
+      });
+
+      main.createDiv({
+        text: `${finding.secretType} · ${finding.redactedMatch}`,
+        cls: "agentfence-muted agentfence-small agentfence-mono",
+      });
+
+      const controls = row.createDiv({ cls: "agentfence-inline-controls" });
+      const openBtn = controls.createEl("button", {
+        text: "Open",
+      });
+      openBtn.addEventListener("click", () => {
+        const target = this.app.vault.getAbstractFileByPath(finding.path);
+        if (target instanceof TFile) {
+          void this.app.workspace.getLeaf(false).openFile(target);
+        }
+      });
+
+      const lockBtn = controls.createEl("button", {
+        text: "Lock",
+        cls: "mod-cta",
+        attr: { title: "Move this note to the Sanctuary zone" },
+      });
+      lockBtn.addEventListener("click", () => {
+        void this.plugin.lockNoteAsSanctuary(finding.path);
+      });
+    }
+
+    if (findings.length > 10) {
+      section.createDiv({
+        text: `Showing 10 of ${findings.length} potential secrets in AI-readable zones.`,
+        cls: "agentfence-muted agentfence-small",
+      });
+    }
   }
 
   private renderQuickZoneTester(container: HTMLElement): void {

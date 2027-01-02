@@ -18,6 +18,7 @@ import {
 import { renderMcpPolicyJson } from "./core/policyRenderer";
 import { PolicySyncService } from "./core/policySyncService";
 import { SanctuaryGuardEngine } from "./core/sanctuaryGuard";
+import { scanReadableNotesForSecrets } from "./core/secretScanner";
 import {
   getDirectFolderRule,
   normalizeVaultPath,
@@ -28,6 +29,7 @@ import {
 import type {
   AgentFenceSettings,
   NoteZoneMetadata,
+  SecretFinding,
   VaultZoneStats,
   ViolationEvent,
   ZoneResolution,
@@ -47,6 +49,8 @@ export default class AgentFencePlugin extends Plugin {
 
   private statusBarEl: HTMLElement | null = null;
   private outOfSyncCount = 0;
+  public exposedSecrets: SecretFinding[] = [];
+  public lastSecretScanAt: string | null = null;
 
   public async onload(): Promise<void> {
     await this.loadSettings();
@@ -86,6 +90,7 @@ export default class AgentFencePlugin extends Plugin {
       this.updateStatusBar();
       void this.primeGuardedSnapshots();
       void this.refreshOutOfSyncIndicator();
+      void this.scanReadableZonesForSecrets(false);
     });
   }
 
@@ -187,7 +192,66 @@ export default class AgentFencePlugin extends Plugin {
       folderRuleCount: this.settings.folderRules.length,
       baseCount,
       openViolations: this.guardEngine.getOpenViolations().length,
+      exposedSecrets: this.exposedSecrets.length,
     };
+  }
+
+  public async scanReadableZonesForSecrets(
+    showNotice = false
+  ): Promise<SecretFinding[]> {
+    const files = this.app.vault.getMarkdownFiles();
+    const maxBytes = this.settings.guard.maxSnapshotSizeKb * 1024;
+    const readableNotes: Array<{ path: string; zone: ZoneType; content: string }> = [];
+
+    for (const file of files) {
+      const resolution = this.resolveFileZone(file);
+      if (resolution.zone === "sanctuary") {
+        continue;
+      }
+      if (file.stat.size > maxBytes) {
+        continue;
+      }
+      try {
+        const content = await this.app.vault.cachedRead(file);
+        readableNotes.push({
+          path: file.path,
+          zone: resolution.zone,
+          content,
+        });
+      } catch {
+        // Ignore unreadable files
+      }
+    }
+
+    this.exposedSecrets = scanReadableNotesForSecrets(readableNotes);
+    this.lastSecretScanAt = new Date().toISOString();
+    this.updateStatusBar();
+
+    if (showNotice) {
+      if (this.exposedSecrets.length > 0) {
+        new Notice(
+          `AgentFence found ${this.exposedSecrets.length} potential secret(s) in AI-readable zones. Open the dashboard to lock them.`,
+          8000
+        );
+      } else {
+        new Notice("AgentFence secret scan clean: no API keys or tokens detected in Reference/Sandbox notes.");
+      }
+    }
+
+    return this.exposedSecrets;
+  }
+
+  public async lockNoteAsSanctuary(notePath: string): Promise<boolean> {
+    const file = this.app.vault.getAbstractFileByPath(normalizeVaultPath(notePath));
+    if (!(file instanceof TFile)) {
+      new Notice(`File not found: ${notePath}`);
+      return false;
+    }
+    await this.setNoteFrontmatterZone(file, "sanctuary");
+    await this.primeGuardedSnapshots();
+    await this.scanReadableZonesForSecrets(false);
+    await this.refreshDashboardViews();
+    return true;
   }
 
   public async primeGuardedSnapshots(): Promise<void> {
@@ -350,6 +414,11 @@ export default class AgentFencePlugin extends Plugin {
         text: ` · ${openViolations} alert${openViolations > 1 ? "s" : ""}`,
         cls: "agentfence-status-alert",
       });
+    } else if (this.exposedSecrets.length > 0) {
+      this.statusBarEl.createSpan({
+        text: ` · ${this.exposedSecrets.length} secret${this.exposedSecrets.length > 1 ? "s" : ""}`,
+        cls: "agentfence-status-alert",
+      });
     } else if (this.outOfSyncCount > 0) {
       this.statusBarEl.createSpan({
         text: ` · ${this.outOfSyncCount} out of sync`,
@@ -388,6 +457,18 @@ export default class AgentFencePlugin extends Plugin {
       name: "Copy MCP boundary policy JSON",
       callback: () => {
         void this.copyMcpPolicyJson();
+      },
+    });
+
+    this.addCommand({
+      id: "scan-exposed-secrets",
+      name: "Scan readable zones for exposed secrets",
+      callback: () => {
+        void (async () => {
+          await this.scanReadableZonesForSecrets(true);
+          await this.activateDashboardView();
+          await this.refreshDashboardViews();
+        })();
       },
     });
 
@@ -502,7 +583,7 @@ export default class AgentFencePlugin extends Plugin {
     }
   }
 
-  private async setNoteFrontmatterZone(file: TFile, zone: ZoneType): Promise<void> {
+  public async setNoteFrontmatterZone(file: TFile, zone: ZoneType): Promise<void> {
     const key = this.settings.frontmatterKey.trim() || "agent_zone";
     this.guardEngine.markInternalEdit(file.path);
     await this.app.fileManager.processFrontMatter(file, (fm: Record<string, unknown>) => {

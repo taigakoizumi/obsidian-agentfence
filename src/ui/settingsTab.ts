@@ -291,6 +291,22 @@ export class AgentFenceSettingTab extends PluginSettingTab {
             },
           },
           {
+            name: "Sync .cursor/rules/agentfence.mdc",
+            desc: "Always-apply Cursor MDC rule file with zone boundaries and Bases schemas.",
+            control: {
+              type: "toggle",
+              key: "syncTargets.cursorRulesMdc",
+            },
+          },
+          {
+            name: "Sync .github/copilot-instructions.md",
+            desc: "Vault boundary and schema instructions for GitHub Copilot and VS Code agents.",
+            control: {
+              type: "toggle",
+              key: "syncTargets.copilotInstructionsMd",
+            },
+          },
+          {
             name: "Sync .cursorignore",
             desc: "Exclude Sanctuary and protected system paths from Cursor indexing.",
             control: {
@@ -449,6 +465,10 @@ export class AgentFenceSettingTab extends PluginSettingTab {
         return s.syncTargets.claudeMd;
       case "syncTargets.geminiMd":
         return s.syncTargets.geminiMd;
+      case "syncTargets.cursorRulesMdc":
+        return s.syncTargets.cursorRulesMdc;
+      case "syncTargets.copilotInstructionsMd":
+        return s.syncTargets.copilotInstructionsMd;
       case "syncTargets.cursorIgnore":
         return s.syncTargets.cursorIgnore;
       case "syncTargets.claudeIgnore":
@@ -545,6 +565,14 @@ export class AgentFenceSettingTab extends PluginSettingTab {
         break;
       case "syncTargets.geminiMd":
         s.syncTargets.geminiMd = Boolean(value);
+        await this.plugin.saveSettings();
+        break;
+      case "syncTargets.cursorRulesMdc":
+        s.syncTargets.cursorRulesMdc = Boolean(value);
+        await this.plugin.saveSettings();
+        break;
+      case "syncTargets.copilotInstructionsMd":
+        s.syncTargets.copilotInstructionsMd = Boolean(value);
         await this.plugin.saveSettings();
         break;
       case "syncTargets.cursorIgnore":

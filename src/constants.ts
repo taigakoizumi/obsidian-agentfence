@@ -8,6 +8,15 @@ export const MARKDOWN_MARKER_END = "<!-- AGENTFENCE:END -->";
 export const IGNORE_MARKER_START = "# >>> AgentFence managed (do not edit manually)";
 export const IGNORE_MARKER_END = "# <<< AgentFence managed";
 
+export const CURSOR_MDC_DEFAULT_HEADER = [
+  "---",
+  "description: AgentFence vault permission zones and Obsidian Bases frontmatter conventions",
+  "alwaysApply: true",
+  "---",
+  "",
+  "# Cursor Vault Rules",
+].join("\n");
+
 export interface ZoneMeta {
   id: ZoneType;
   label: string;
@@ -78,6 +87,8 @@ export const DEFAULT_SETTINGS: AgentFenceSettings = {
     agentsMd: true,
     claudeMd: true,
     geminiMd: true,
+    cursorRulesMdc: true,
+    copilotInstructionsMd: true,
     cursorIgnore: true,
     claudeIgnore: true,
     geminiIgnore: true,

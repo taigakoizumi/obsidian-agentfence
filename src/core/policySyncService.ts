@@ -13,6 +13,8 @@ export const ALL_SYNC_TARGET_PATHS = [
   "AGENTS.md",
   "CLAUDE.md",
   "GEMINI.md",
+  ".cursor/rules/agentfence.mdc",
+  ".github/copilot-instructions.md",
   ".cursorignore",
   ".claudeignore",
   ".geminiignore",
@@ -102,6 +104,14 @@ export class PolicySyncService {
         enabled: settings.syncTargets.geminiMd,
         purpose: "Gemini CLI & agent vault instructions",
       },
+      ".cursor/rules/agentfence.mdc": {
+        enabled: settings.syncTargets.cursorRulesMdc,
+        purpose: "Cursor always-apply MDC boundary & Bases schema rules",
+      },
+      ".github/copilot-instructions.md": {
+        enabled: settings.syncTargets.copilotInstructionsMd,
+        purpose: "GitHub Copilot & VS Code agent vault instructions",
+      },
       ".cursorignore": {
         enabled: settings.syncTargets.cursorIgnore,
         purpose: "Cursor ignore rules for Sanctuary paths",
@@ -151,12 +161,15 @@ export class PolicySyncService {
       }
 
       const normalized = normalizeVaultPath(file.path);
-      const slashIndex = normalized.lastIndexOf("/");
-      if (slashIndex > 0) {
-        const parentDir = normalized.slice(0, slashIndex);
-        const dirExists = await adapter.exists(parentDir);
-        if (!dirExists) {
-          await adapter.mkdir(parentDir);
+      const segments = normalized.split("/");
+      if (segments.length > 1) {
+        let currentDir = "";
+        for (let i = 0; i < segments.length - 1; i += 1) {
+          currentDir = currentDir ? `${currentDir}/${segments[i]}` : segments[i];
+          const dirExists = await adapter.exists(currentDir);
+          if (!dirExists) {
+            await adapter.mkdir(currentDir);
+          }
         }
       }
 

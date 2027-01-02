@@ -160,6 +160,8 @@ describe("policyRenderer", () => {
       "AGENTS.md",
       "CLAUDE.md",
       "GEMINI.md",
+      ".cursor/rules/agentfence.mdc",
+      ".github/copilot-instructions.md",
       ".cursorignore",
       ".claudeignore",
       ".geminiignore",
@@ -168,6 +170,13 @@ describe("policyRenderer", () => {
 
     const geminiMd = files.find((f) => f.path === "GEMINI.md");
     expect(geminiMd?.content).toContain("Gemini Vault Instructions");
+    const cursorMdc = files.find((f) => f.path === ".cursor/rules/agentfence.mdc");
+    expect(cursorMdc?.content).toContain("alwaysApply: true");
+    expect(cursorMdc?.content).toContain("Cursor Agent or Composer");
+    expect(cursorMdc?.content).toContain(MARKDOWN_MARKER_START);
+    const copilotMd = files.find((f) => f.path === ".github/copilot-instructions.md");
+    expect(copilotMd?.content).toContain("GitHub Copilot Vault Instructions");
+    expect(copilotMd?.content).toContain("GitHub Copilot or VS Code agents");
     const geminiIgnore = files.find((f) => f.path === ".geminiignore");
     expect(geminiIgnore?.content).toContain("Private/");
 

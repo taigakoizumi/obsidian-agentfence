@@ -19,6 +19,8 @@ export interface SyncTargetsConfig {
   agentsMd: boolean;
   claudeMd: boolean;
   geminiMd: boolean;
+  cursorRulesMdc: boolean;
+  copilotInstructionsMd: boolean;
   cursorIgnore: boolean;
   claudeIgnore: boolean;
   geminiIgnore: boolean;
@@ -156,6 +158,16 @@ export interface ViolationEvent {
   diffPreview: DiffLine[];
 }
 
+export interface SecretFinding {
+  path: string;
+  zone: ZoneType;
+  line: number;
+  ruleId: string;
+  secretType: string;
+  severity: "high" | "medium";
+  redactedMatch: string;
+}
+
 export interface VaultZoneStats {
   sanctuaryFiles: number;
   referenceFiles: number;
@@ -164,4 +176,5 @@ export interface VaultZoneStats {
   folderRuleCount: number;
   baseCount: number;
   openViolations: number;
+  exposedSecrets: number;
 }

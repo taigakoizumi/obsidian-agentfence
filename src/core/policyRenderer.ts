@@ -1,4 +1,5 @@
 import {
+  CURSOR_MDC_DEFAULT_HEADER,
   IGNORE_MARKER_END,
   IGNORE_MARKER_START,
   MARKDOWN_MARKER_END,
@@ -119,7 +120,7 @@ function renderBasesSection(
 export function renderInstructionBlock(
   settings: AgentFenceSettings,
   bases: BaseSchemaSummary[],
-  targetVariant: "agents" | "claude" | "gemini"
+  targetVariant: "agents" | "claude" | "gemini" | "cursor" | "copilot"
 ): string {
   const buildBlock = (compactBases: boolean, maxBases: number): string => {
     const lines: string[] = [];
@@ -130,6 +131,10 @@ export function renderInstructionBlock(
         ? "_Managed by AgentFence for Obsidian. Follow these boundaries strictly when using Claude Code or MCP tools._"
         : targetVariant === "gemini"
         ? "_Managed by AgentFence for Obsidian. Follow these boundaries strictly when using Gemini agents or MCP tools._"
+        : targetVariant === "cursor"
+        ? "_Managed by AgentFence for Obsidian. Follow these boundaries strictly when using Cursor Agent or Composer._"
+        : targetVariant === "copilot"
+        ? "_Managed by AgentFence for Obsidian. Follow these boundaries strictly when using GitHub Copilot or VS Code agents._"
         : "_Managed by AgentFence for Obsidian. Follow these boundaries strictly when reading or editing this vault._"
     );
     lines.push("");
@@ -384,6 +389,40 @@ export function renderAllPolicyFiles(input: PolicyRenderInput): {
       "# Gemini Vault Instructions"
     );
     pushFile("GEMINI.md", merged, "Gemini CLI & agent vault instructions");
+  }
+
+  if (settings.syncTargets.cursorRulesMdc) {
+    const existing = existingFiles[".cursor/rules/agentfence.mdc"] ?? null;
+    const block = renderInstructionBlock(settings, bases, "cursor");
+    const merged = mergeManagedBlock(
+      existing,
+      block,
+      MARKDOWN_MARKER_START,
+      MARKDOWN_MARKER_END,
+      CURSOR_MDC_DEFAULT_HEADER
+    );
+    pushFile(
+      ".cursor/rules/agentfence.mdc",
+      merged,
+      "Cursor always-apply MDC boundary & Bases schema rules"
+    );
+  }
+
+  if (settings.syncTargets.copilotInstructionsMd) {
+    const existing = existingFiles[".github/copilot-instructions.md"] ?? null;
+    const block = renderInstructionBlock(settings, bases, "copilot");
+    const merged = mergeManagedBlock(
+      existing,
+      block,
+      MARKDOWN_MARKER_START,
+      MARKDOWN_MARKER_END,
+      "# GitHub Copilot Vault Instructions"
+    );
+    pushFile(
+      ".github/copilot-instructions.md",
+      merged,
+      "GitHub Copilot & VS Code agent vault instructions"
+    );
   }
 
   if (settings.syncTargets.cursorIgnore) {

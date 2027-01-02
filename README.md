@@ -1,12 +1,17 @@
 # AgentFence for Obsidian
 
-Visual AI agent boundary manager, multi-tool policy file syncer, Bases schema publisher, and Sanctuary guard for Obsidian vaults.
+Visual AI agent boundary manager, multi-tool policy file syncer, Bases schema publisher, exposed secret scanner, and Sanctuary guard for Obsidian vaults.
 
-![AgentFence Preview](./images/preview.png)
+![AgentFence v0.3.0 10-second workflow demo](./images/demo.gif)
 
-Connect AI coding agents (**Claude Code**, **Codex**, **Gemini CLI**, **Cursor**, **Claudian**, **Obsidian CLI**, and **MCP servers**) to your Obsidian vault without worrying about vault pollution, broken frontmatter schemas, or unintended edits to personal notes.
+Connect AI coding agents (**Claude Code**, **Codex**, **Gemini CLI**, **Cursor**, **GitHub Copilot**, **Claudian**, **Obsidian CLI**, and **MCP servers**) to your Obsidian vault without worrying about vault pollution, accidental API key leaks, broken frontmatter schemas, or unintended edits to personal notes.
 
 ---
+
+## What's New in v0.3.0
+- **`.cursor/rules/agentfence.mdc` & `.github/copilot-instructions.md` sync**: Automatically generates Cursor's modern always-apply MDC rules (`alwaysApply: true`) and GitHub Copilot instructions alongside `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, ignore files, and `.claude/settings.json`—creating nested directories cleanly without touching your custom rules outside managed markers.
+- **Secret & API key exposure scanner (AI-readable zones)**: Scans `Reference` and `Sandbox` notes locally for accidentally exposed Anthropic, OpenAI, Google/Gemini, GitHub, AWS, Slack, Stripe, JWT, and PEM private keys (skipping placeholders and Sanctuary notes), displaying redacted alerts in the dashboard & status bar with one-click **Lock** (`agent_zone: sanctuary`) remediation.
+- **10-second animated workflow demo**: Full visual walkthrough of zone boundaries, multi-tool policy sync, secret lock, and Sanctuary Guard restore.
 
 ## What's New in v0.2.0
 - **`GEMINI.md` & `.geminiignore` sync**: First-class boundary and ignore synchronization for Gemini agents alongside `AGENTS.md`, `CLAUDE.md`, `.cursorignore`, `.claudeignore`, and `.claude/settings.json`.
@@ -46,12 +51,18 @@ Generates and keeps your AI boundary files in sync with a preview modal before w
 
 - **`AGENTS.md`** — Cross-agent rules & schemas (Codex, Cursor, MCP, generic CLI agents)
 - **`CLAUDE.md`** — Claude Code & Claudian rules
-- **`.cursorignore`** & **`.claudeignore`** — Excludes Sanctuary & system folders
+- **`GEMINI.md`** — Gemini CLI & agent rules
+- **`.cursor/rules/agentfence.mdc`** — Cursor always-apply MDC rule file (`alwaysApply: true`)
+- **`.github/copilot-instructions.md`** — GitHub Copilot & VS Code agent instructions
+- **`.cursorignore`**, **`.claudeignore`**, & **`.geminiignore`** — Excludes Sanctuary & system folders
 - **`.claude/settings.json`** — Merges `permissions.deny` rules (`Read`/`Edit`/`Write` for Sanctuary, `Edit`/`Write` for Reference) without touching your existing Claude Code settings
 
-All Markdown and ignore outputs use managed markers (`<!-- AGENTFENCE:START -->` / `<!-- AGENTFENCE:END -->`), preserving any custom rules you write outside them.
+All Markdown, MDC, and ignore outputs use managed markers (`<!-- AGENTFENCE:START -->` / `<!-- AGENTFENCE:END -->`), preserving any custom rules you write outside them.
 
-### 3. Automatic Obsidian Bases (`.base`) Schema Injection
+### 3. Exposed Secret Scanner (AI-Readable Zones)
+Scans `Reference` and `Sandbox` notes 100% locally for accidentally exposed API keys, tokens, and private keys before AI agents can read them—with redacted dashboard alerts and one-click **Lock** to move exposed notes into Sanctuary (`agent_zone: sanctuary`).
+
+### 4. Automatic Obsidian Bases (`.base`) Schema Injection
 Scans non-Sanctuary `.base` files in your vault and summarizes their filters, expected frontmatter properties, and formulas directly into `AGENTS.md` and `CLAUDE.md`, automatically compressing output to stay within a configurable line budget (preventing prompt drift).
 
 ### 4. Sanctuary Guard (External Edit Detection & One-Click Restore)

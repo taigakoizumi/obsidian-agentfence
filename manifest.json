@@ -1,9 +1,9 @@
 {
   "id": "agentfence",
   "name": "AgentFence",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "minAppVersion": "1.13.0",
-  "description": "Manage AI agent permission zones, sync AGENTS.md, CLAUDE.md, GEMINI.md, ignore files, and Bases schemas, and guard sanctuary notes from external edits.",
+  "description": "Manage AI agent permission zones, sync AGENTS.md, CLAUDE.md, GEMINI.md, Cursor MDC, Copilot rules, ignore files, and Bases schemas, scan exposed secrets, and guard sanctuary notes.",
   "author": "Taiga Koizumi",
   "authorUrl": "https://github.com/taigakoizumi",
   "fundingUrl": "https://buymeacoffee.com/taigakoizumi",
