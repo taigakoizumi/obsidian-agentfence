@@ -6,5 +6,6 @@
   "description": "Manage AI agent permission zones, sync AGENTS.md, CLAUDE.md, GEMINI.md, ignore files, and Bases schemas, and guard sanctuary notes from external edits.",
   "author": "Taiga Koizumi",
   "authorUrl": "https://github.com/taigakoizumi",
+  "fundingUrl": "https://buymeacoffee.com/taigakoizumi",
   "isDesktopOnly": false
 }

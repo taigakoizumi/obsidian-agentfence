@@ -70,6 +70,9 @@ Distinguishes trusted in-app edits from external disk modifications (CLI agents,
 
 ## Installation
 
+### From Obsidian Community Plugins
+Search for **AgentFence** inside **Settings → Community plugins → Browse**, or open `obsidian://show-plugin?id=agentfence`.
+
 ### Manual / BRAT Installation
 1. Download `main.js`, `manifest.json`, and `styles.css` from the latest GitHub Release (or build locally).
 2. Place them in `<YourVault>/.obsidian/plugins/agentfence/`.
@@ -102,6 +105,23 @@ npm run build      # Production bundle (outputs main.js)
 - **100% local**: Makes zero network requests and sends no telemetry.
 - **Mobile compatible**: Built strictly with Obsidian APIs (`isDesktopOnly: false`).
 - **Zero lock-in**: Removing AgentFence leaves behind clean, standard Markdown, YAML frontmatter, ignore files, and JSON configurations.
+
+---
+
+## Related Plugins (Vault Maintenance & AI-Ready Suite)
+
+More 100% local, zero-lock-in Obsidian plugins by the same author:
+
+- **[BaseDoctor](https://github.com/taigakoizumi/obsidian-base-doctor)** — Zero-config Obsidian Bases frontmatter diagnostics, near-miss note rescue, and legacy Dataview migration with preview and batch undo.
+- **[RotRadar](https://github.com/taigakoizumi/obsidian-rot-radar)** — Fight AI context rot and stale hub notes with impact-weighted freshness scoring and a native Obsidian Bases view.
+- **[VaultDiet](https://github.com/taigakoizumi/obsidian-vault-diet)** — Audit installed plugins for bloat, core feature overlaps, and syntax lock-in, with safe Admonition-to-Callout migration.
+- **[Paste Doctor](https://github.com/taigakoizumi/paste-doctor)** — Clean pasted text, rich HTML, and ChatGPT/Claude LaTeX math from PDFs, Word, web pages, and AI chats offline.
+
+## Support Development
+
+If AgentFence helps keep your vault safe with AI agents, you can support ongoing development here:
+
+- [Buy Me a Coffee](https://buymeacoffee.com/taigakoizumi)
 
 ---
 
